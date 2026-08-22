@@ -16,7 +16,20 @@ function vok( string $l, bool $p ): void {
 		$GLOBALS['f'] = true;
 	} }
 wp_set_current_user( 1 );
-$s             = gwc_lfndr_get_schema();
+$s = gwc_lfndr_get_schema();
+
+/* Replace the starter address field rather than appending beside it. A fresh
+ * install already ships one keyed `address`, and gwc_lfndr_sanitize_schema()
+ * dedupes by key keeping the first — so appending a second put the starter's
+ * settings under test and silently discarded every one configured here. The
+ * assertions below then failed against a field this script never wrote. */
+$s['fields'] = array_values(
+	array_filter(
+		$s['fields'],
+		static fn( array $f ): bool => 'address' !== ( $f['key'] ?? '' )
+	)
+);
+
 $s['fields'][] = array(
 	'key'         => 'address',
 	'type'        => 'address',
@@ -25,7 +38,6 @@ $s['fields'][] = array(
 	'show_detail' => true,
 	'searchable'  => true,
 	'settings'    => array(
-		'primary'         => true,
 		'default_country' => 'US',
 		'labels'          => array(
 			'region' => 'State',
@@ -39,8 +51,11 @@ gwc_lfndr_save_schema( $s );
 $addr = gwc_lfndr_get_field( 'address', $s );
 vok( 'address type registered', isset( gwc_lfndr_field_types()['address'] ) );
 vok( 'address field survives sanitization', null !== $addr );
-vok( 'primary flag kept', ! empty( $addr['settings']['primary'] ) );
-vok( 'custom labels kept', 'State' === $addr['settings']['labels']['region'] );
+/* The primary address is the schema-level role map, not a per-field setting.
+ * `settings['primary']` is the pre-migration shape that gwc_lfndr_migrate_schema_2()
+ * reads once and drops, so asserting it here only ever tested the old file. */
+vok( 'address holds the primary address role', 'address' === ( $s['primary']['address'] ?? '' ) );
+vok( 'custom labels kept', 'State' === ( $addr['settings']['labels']['region'] ?? '' ) );
 vok( 'gwc_lfndr_primary_field finds it', 'address' === ( gwc_lfndr_primary_field( 'address', $s )['key'] ?? '' ) );
 
 $id    = wp_insert_post(
@@ -124,4 +139,7 @@ vok( 'contact email is available for the query parameter', is_email( gwc_lfndr_g
 vok( 'mapper extracts an ISO subdivision code', 'AL' === $mapped[0]['regionCode'] );
 
 wp_delete_post( $id, true );
+/* Leave no schema behind. This script rewrites the address field, so a run
+ * that kept it would hand the next script a configuration it never chose. */
+delete_option( 'gwc_lfndr_schema' );
 echo empty( $GLOBALS['f'] ) ? "\nALL PASSED\n" : "\nFAILURES\n";

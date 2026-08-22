@@ -3,9 +3,9 @@ Contributors: groundworkcommon
 Donate link: https://www.groundworkcommon.com/support/
 Tags: locations, map, store locator, leaflet, openstreetmap
 Requires at least: 6.3
-Tested up to: 7.0
+Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 1.0.0
+Stable tag: 1.0.1
 License: GPL-2.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -161,10 +161,18 @@ That was a design constraint, not a pass at the end. Native elements throughout,
 
 == Changelog ==
 
+= 1.0.1 =
+* Tested against WordPress 7.0.1, 7.0.2, 7.0.3, 7.0.4 and 7.1.
+* Corrected the formatting of this page: the description rendered as ragged half-lines, two paragraphs opened as grey code blocks, and no link on the page was clickable.
+* No change to the plugin's code. This release exists so that the corrected page and the new compatibility are what WordPress.org serves.
+
 = 1.0.0 =
 * First release.
 
 == Upgrade Notice ==
+
+= 1.0.1 =
+Compatibility and plugin-page corrections only. The plugin's code is unchanged, so there is nothing to gain by hurrying.
 
 = 1.0.0 =
 First release.
