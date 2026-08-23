@@ -10,11 +10,17 @@
  * @package GroundworkCommonLocationFinder
  */
 
-function vok( string $l, bool $p ): void {
+/* Returns the result so the `vok( ... ) || print( "   got: ..." )` idiom below
+ * only prints on a failure. Declared void, it returned null, which is falsy, so
+ * every one of those lines printed its "got:" under a PASS as well — output
+ * that reads like a failure beside an assertion that succeeded. */
+function vok( string $l, bool $p ): bool {
 	printf( "%s %s\n", $p ? 'PASS' : 'FAIL', $l );
 	if ( ! $p ) {
 		$GLOBALS['f'] = true;
-	} }
+	}
+	return $p;
+}
 wp_set_current_user( 1 );
 $s = gwc_lfndr_get_schema();
 
@@ -142,4 +148,11 @@ wp_delete_post( $id, true );
 /* Leave no schema behind. This script rewrites the address field, so a run
  * that kept it would hand the next script a configuration it never chose. */
 delete_option( 'gwc_lfndr_schema' );
-echo empty( $GLOBALS['f'] ) ? "\nALL PASSED\n" : "\nFAILURES\n";
+$gwc_lfndr_failed_any = ! empty( $GLOBALS['f'] );
+echo $gwc_lfndr_failed_any ? "\nFAILURES\n" : "\nALL PASSED\n";
+
+/* Exit non-zero so a failure fails the job. Printing FAILURES and returning 0
+ * is how a red script reads green to anything that only reads the exit code. */
+if ( $gwc_lfndr_failed_any ) {
+	exit( 1 );
+}
