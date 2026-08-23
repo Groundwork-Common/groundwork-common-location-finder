@@ -224,4 +224,11 @@ vok( 'usage count sees the stored phone', 1 === gwc_lfndr_field_usage_count( 'ph
 wp_delete_post( $post_id, true );
 delete_option( 'gwc_lfndr_schema' );
 
-echo empty( $GLOBALS['gwc_lfndr_failed'] ) ? "\nALL PASSED\n" : "\nFAILURES\n";
+$gwc_lfndr_failed_any = ! empty( $GLOBALS['gwc_lfndr_failed'] );
+echo $gwc_lfndr_failed_any ? "\nFAILURES\n" : "\nALL PASSED\n";
+
+/* Exit non-zero so a failure fails the job. Printing FAILURES and returning 0
+ * is how a red script reads green to anything that only reads the exit code. */
+if ( $gwc_lfndr_failed_any ) {
+	exit( 1 );
+}
