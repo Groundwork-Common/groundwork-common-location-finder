@@ -282,8 +282,10 @@
 	padding: 6px 8px;
 }
 
+/* The one caution colour, shared with .lfndr-terms below — see the note there
+   for why it is #8a6100 and not WordPress's own #996800. */
 .lfndr-warn {
-	color: #996800;
+	color: #8a6100;
 }
 
 /* ─── Preset picker ─────────────────────────────────────────────────────── */
@@ -452,8 +454,22 @@
    to mistake for the descriptive note it sits next to. */
 .lfndr-terms {
 	/* Same amber as .lfndr-warn above. Two shades of "caution" a few hex digits
-	   apart would read as two different severities and mean nothing. */
-	color: #996800;
+	   apart would read as two different severities and mean nothing.
+
+	   #8a6100 rather than WordPress's own #996800, which this used to be, and
+	   which fails AA where this plugin puts it. Core only ever sets #996800 on
+	   a list-table row — #fff or #f6f7f7 — where it clears 4.5 with nothing to
+	   spare (4.84 and 4.51). These two classes land on four backgrounds, and
+	   one of them is the #f0f0f0 admin page itself, where the terms of use for
+	   the current tile provider sit in the notes list under the picker. There
+	   #996800 is 4.25:1. Darkening the same amber to #8a6100 clears all four
+	   with margin — worst case 4.86, on that same page background — and is the
+	   same colour to look at.
+
+	   The four, for anyone re-checking: #f0f0f0 the page, #fcf9e8 the --active
+	   panel below, and #fff / #f6f7f7 the striped Locations rows where
+	   .lfndr-warn says a location is not on the map. */
+	color: #8a6100;
 	font-style: normal;
 }
 
