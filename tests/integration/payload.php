@@ -287,4 +287,12 @@ foreach ( $pre_existing as $id ) {
 }
 gwc_lfndr_flush_locations();
 
-echo empty( $GLOBALS['gwc_lfndr_failed'] ) ? "\nALL PASSED\n" : "\nFAILURES\n";
+$gwc_lfndr_failed_any = ! empty( $GLOBALS['gwc_lfndr_failed'] );
+echo $gwc_lfndr_failed_any ? "\nFAILURES\n" : "\nALL PASSED\n";
+
+/* Exit non-zero so a failure fails the job. Printing FAILURES and
+ * returning 0 is how a red script reads green to anything that only
+ * looks at the exit code. */
+if ( $gwc_lfndr_failed_any ) {
+	exit( 1 );
+}

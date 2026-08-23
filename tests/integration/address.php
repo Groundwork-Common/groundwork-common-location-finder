@@ -10,37 +10,65 @@
  * @package GroundworkCommonLocationFinder
  */
 
-function vok( string $l, bool $p ): void {
+/* Returns the result so the `vok( ... ) || print( "   got: ..." )` idiom below
+ * only prints on a failure. Declared void, it returned null, which is falsy, so
+ * every one of those lines printed its "got:" under a PASS as well — output
+ * that reads like a failure beside an assertion that succeeded. */
+function vok( string $l, bool $p ): bool {
 	printf( "%s %s\n", $p ? 'PASS' : 'FAIL', $l );
 	if ( ! $p ) {
 		$GLOBALS['f'] = true;
-	} }
+	}
+	return $p;
+}
 wp_set_current_user( 1 );
-$s             = gwc_lfndr_get_schema();
-$s['fields'][] = array(
-	'key'         => 'address',
-	'type'        => 'address',
-	'label'       => 'Address',
-	'show_card'   => true,
-	'show_detail' => true,
-	'searchable'  => true,
-	'settings'    => array(
-		'primary'         => true,
-		'default_country' => 'US',
-		'labels'          => array(
-			'region' => 'State',
-			'postal' => 'ZIP',
-		),
-	),
-);
-$s             = gwc_lfndr_sanitize_schema( $s );
+
+/* Configure the address field the default schema already ships, rather than
+ * appending a second one with the same key.
+ *
+ * This used to append. Two fields cannot share a key, and
+ * gwc_lfndr_sanitize_schema() drops the duplicate rather than renaming it —
+ * deliberately, because a rename would point the survivor at the loser's post
+ * meta. So the appended field was discarded every time and every assertion
+ * below ran against the untouched default, which has no custom labels, no
+ * default country and no country subfield. The test was not wrong about what
+ * the plugin should do; it was configuring a field that never existed. */
+$s = gwc_lfndr_get_schema();
+foreach ( $s['fields'] as $i => $existing ) {
+	if ( 'address' !== $existing['key'] ) {
+		continue;
+	}
+	$s['fields'][ $i ]['show_detail'] = true;
+	$s['fields'][ $i ]['settings']    = array_merge(
+		$existing['settings'],
+		array(
+			/* 'country' is not among the shipped subfields, and the
+			 * default-country rule only fills a part that is enabled — asking
+			 * for a default without enabling the part asks for nothing. */
+			'subfields'       => array( 'line1', 'line2', 'city', 'region', 'postal', 'country' ),
+			'default_country' => 'US',
+			'labels'          => array(
+				'region' => 'State',
+				'postal' => 'ZIP',
+			),
+		)
+	);
+}
+$s = gwc_lfndr_sanitize_schema( $s );
 gwc_lfndr_save_schema( $s );
 
 $addr = gwc_lfndr_get_field( 'address', $s );
 vok( 'address type registered', isset( gwc_lfndr_field_types()['address'] ) );
 vok( 'address field survives sanitization', null !== $addr );
-vok( 'primary flag kept', ! empty( $addr['settings']['primary'] ) );
-vok( 'custom labels kept', 'State' === $addr['settings']['labels']['region'] );
+vok( 'only one field holds the address key', 1 === count( array_filter( $s['fields'], fn( $candidate ) => 'address' === $candidate['key'] ) ) );
+vok( 'custom labels kept', 'State' === ( $addr['settings']['labels']['region'] ?? '' ) );
+vok( 'country subfield enabled', in_array( 'country', (array) $addr['settings']['subfields'], true ) );
+
+/* The primary flag left the field's settings bag in migration 2 and became the
+ * schema-level roles map. settings['primary'] is now read by that migration and
+ * by nothing else, and gwc_lfndr_settings_address() does not keep the key — so
+ * asserting on it tested a shape the plugin had retired. Assert the map. */
+vok( 'address holds the primary address role', 'address' === ( $s['primary']['address'] ?? '' ) );
 vok( 'gwc_lfndr_primary_field finds it', 'address' === ( gwc_lfndr_primary_field( 'address', $s )['key'] ?? '' ) );
 
 $id    = wp_insert_post(
@@ -124,4 +152,12 @@ vok( 'contact email is available for the query parameter', is_email( gwc_lfndr_g
 vok( 'mapper extracts an ISO subdivision code', 'AL' === $mapped[0]['regionCode'] );
 
 wp_delete_post( $id, true );
-echo empty( $GLOBALS['f'] ) ? "\nALL PASSED\n" : "\nFAILURES\n";
+$gwc_lfndr_failed_any = ! empty( $GLOBALS['f'] );
+echo $gwc_lfndr_failed_any ? "\nFAILURES\n" : "\nALL PASSED\n";
+
+/* Exit non-zero so a failure fails the job. Printing FAILURES and
+ * returning 0 is how a red script reads green to anything that only
+ * looks at the exit code. */
+if ( $gwc_lfndr_failed_any ) {
+	exit( 1 );
+}

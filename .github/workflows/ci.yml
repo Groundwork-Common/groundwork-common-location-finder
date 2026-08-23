@@ -1,7 +1,8 @@
 name: CI
 
-# Two things, on every push and every pull request: the code matches WordPress
-# Coding Standards, and the test suite passes.
+# Three things, on every push and every pull request: the code matches WordPress
+# Coding Standards, the unit suite passes, and the integration scripts pass
+# against a real WordPress.
 #
 # ── Why the two jobs run on different PHP versions ───────────────────────────
 # The plugin header says "Requires PHP: 7.4", and that floor is real — people
@@ -107,3 +108,104 @@ jobs:
 
       - name: Run the suite
         run: php phpunit-11.phar
+
+  integration:
+    name: Integration (PHP ${{ matrix.php }})
+    runs-on: ubuntu-latest
+
+    strategy:
+      fail-fast: false
+      matrix:
+        # 7.4 is the floor the plugin header promises; 8.3 is what a current
+        # host runs. Both, because the interesting failures are at the ends.
+        php: [ '7.4', '8.3' ]
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 20
+
+      # wp-env reads phpVersion from the config file, so the matrix writes one.
+      # Ports are left at the defaults: nothing else runs on the runner.
+      - name: Write a wp-env config for PHP ${{ matrix.php }}
+        run: |
+          cat > .wp-env.ci.json <<JSON
+          {
+            "core": null,
+            "phpVersion": "${{ matrix.php }}",
+            "plugins": [ "." ],
+            "testsEnvironment": false,
+            "config": {
+              "WP_DEBUG": true,
+              "WP_DEBUG_DISPLAY": true,
+              "SCRIPT_DEBUG": true
+            }
+          }
+          JSON
+
+      - name: Start WordPress
+        run: npx --yes @wordpress/env start --config=.wp-env.ci.json
+
+      - name: Confirm the PHP version really is ${{ matrix.php }}
+        run: |
+          actual=$(npx --yes @wordpress/env run cli --config=.wp-env.ci.json -- php -r 'echo PHP_MAJOR_VERSION . "." . PHP_MINOR_VERSION;' 2>/dev/null | tr -d '\r' | tail -1)
+          echo "Running on PHP $actual"
+          case "$actual" in
+            *"${{ matrix.php }}"*) ;;
+            *) echo "::error::Expected PHP ${{ matrix.php }}, got $actual"; exit 1 ;;
+          esac
+
+      # Discovered from the filesystem rather than listed here, so a new script
+      # is picked up without being added to this file. The count is asserted
+      # because a glob that matches nothing exits zero and looks exactly like a
+      # green run.
+      #
+      # Two independent signals decide a script, and both must agree: a zero
+      # exit code AND the literal "ALL PASSED" in the output. The exit code
+      # alone is not enough — until this job existed, none of these scripts
+      # called exit( 1 ), so every one of them printed FAILURES and returned
+      # zero. They do now, but the marker check is what keeps that true: a
+      # script that forgets the exit code in future still fails here, instead of
+      # going quietly green the way address.php did for as long as nothing ran
+      # it.
+      #
+      # Run them BEFORE anything seeds the site. tests/seed.php rewrites the
+      # field schema, which is exactly what address.php and save-roundtrip.php
+      # assert against; seeding first turns a passing script red for a reason
+      # that has nothing to do with the code.
+      - name: Run the integration scripts
+        run: |
+          status=0
+          base=wp-content/plugins/groundwork-common-location-finder/tests/integration
+
+          scripts=$(ls tests/integration/*.php | xargs -n1 basename | sed 's/\.php$//' | sort)
+          found=$(echo "$scripts" | wc -l | tr -d ' ')
+
+          echo "Found $found integration scripts."
+
+          if [ "$found" -lt 3 ]; then
+            echo "::error::Expected at least 3 integration scripts, found $found — the glob is wrong."
+            exit 1
+          fi
+
+          for script in $scripts; do
+            echo "── $script ────────────────────────────────────────────"
+            out=$(npx --yes @wordpress/env run cli --config=.wp-env.ci.json -- wp eval-file "$base/$script.php" 2>&1) || {
+              echo "$out"
+              echo "::error::$script exited non-zero"
+              status=1
+              continue
+            }
+            echo "$out"
+            case "$out" in
+              *"ALL PASSED"*) ;;
+              *) echo "::error::$script exited zero without printing ALL PASSED"; status=1 ;;
+            esac
+          done
+          exit $status
+
+      - name: Stop WordPress
+        if: always()
+        run: npx --yes @wordpress/env stop --config=.wp-env.ci.json || true

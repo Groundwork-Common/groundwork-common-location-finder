@@ -7,6 +7,11 @@ phpunit-*.phar
 # wp-env writes this when a developer overrides ports or mounts locally.
 .wp-env.override.json
 
+# Written by the CI workflow, one per PHP version in the matrix. Committed
+# nowhere: the versions it is generated for live in .github/workflows/ci.yml,
+# and a stale copy on disk would quietly test the wrong one.
+.wp-env.ci.json
+
 # PHPCS's incremental cache — see the `cache` arg in phpcs.xml.dist.
 .phpcs.cache
 

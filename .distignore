@@ -7,6 +7,7 @@
 .distignore
 .wp-env.json
 .wp-env.override.json
+.wp-env.ci.json
 .phpunit.cache
 .phpunit.result.cache
 phpunit.xml.dist
