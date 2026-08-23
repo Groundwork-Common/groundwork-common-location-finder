@@ -133,7 +133,16 @@ function gwc_lfndr_admin_assets( string $hook ): void {
 	 * tab, which is where the answer actually lives now. */
 	$is_settings = $is_fields && 'appearance' === gwc_lfndr_current_tab();
 
-	if ( ! $is_editor && ! $is_fields ) {
+	/* The Locations list table. It is the only screen that renders
+	 * .lfndr-warn — the "Not on the map" flag on a location with no
+	 * coordinates — and it was not in this gate, so that rule had never once
+	 * applied: the flag rendered in the table's ordinary grey, which is the
+	 * colour of every other cell and the opposite of being called out. The
+	 * stylesheet is enqueued below before any of the per-screen script
+	 * branches, so listing this screen adds the CSS and no JavaScript. */
+	$is_list = 'edit.php' === $hook && $screen && GWC_LFNDR_POST_TYPE === $screen->post_type;
+
+	if ( ! $is_editor && ! $is_fields && ! $is_list ) {
 		return;
 	}
 
