@@ -244,7 +244,9 @@ and the core-function stubs in `tests/bootstrap.php` keep the parameter names
 of the functions they stand in for. Everything else is the standard as
 published.
 
-`.github/workflows/ci.yml` runs the linter and the suite on every push.
+`.github/workflows/ci.yml` runs the linter and the suite, but only when started
+by hand from the Actions tab — it has no `push` or `pull_request` trigger. Run
+them locally before you push.
 
 ## Demo data
 

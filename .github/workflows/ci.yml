@@ -1,8 +1,9 @@
 name: CI
 
-# Three things, on every push and every pull request: the code matches WordPress
-# Coding Standards, the unit suite passes, and the integration scripts pass
-# against a real WordPress.
+# Three things, every time this workflow is started by hand: the code matches
+# WordPress Coding Standards, the unit suite passes, and the integration scripts
+# pass against a real WordPress. It no longer runs itself — see the note on the
+# `on:` block below; the same three checks are run locally instead.
 #
 # ── Why the two jobs run on different PHP versions ───────────────────────────
 # The plugin header says "Requires PHP: 7.4", and that floor is real — people
@@ -17,8 +18,11 @@ name: CI
 # alongside, so a parse error on the floor version cannot slip through either.
 
 on:
-  push:
-  pull_request:
+  # CI runs locally now, not here. The `push` and `pull_request` triggers were
+  # removed deliberately — every check below still exists and still works, it is
+  # just started by hand from the Actions tab (or with `gh workflow run`) rather
+  # than by a commit. The local recipes are in CLAUDE.md and README.md.
+  workflow_dispatch:
 
 permissions:
   contents: read
