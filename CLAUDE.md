@@ -74,11 +74,14 @@ Also `address.php` and `payload.php` in the same directory.
 > `.wp-env.json` mounts `["."]`, so it resolves under the repo's own basename.
 > Anything still saying `wp-content/plugins/location-finder/` predates the rename.
 
-**CI runs the suite, but not everything.** `.github/workflows/ci.yml` runs PHPCS
-on 8.3, a parse check on 7.4, and PHPUnit on 8.2/8.3/8.4 on every push. **The
-PHPCS step is `continue-on-error: true`** — it annotates the diff and never turns
-the build red, so a standards regression lands silently. Run `composer lint`
-yourself. No workflow runs Plugin Check or the integration scripts.
+**Nothing runs the suite for you — CI is local here.** `.github/workflows/ci.yml`
+still exists, and still runs PHPCS on 8.3, a parse check on 7.4 and PHPUnit on
+8.2/8.3/8.4, but its `push` and `pull_request` triggers were removed: it fires
+only when somebody starts it from the Actions tab. So **run the checks yourself
+before you push** — nothing else will. Two things that were already true and
+matter more now: the workflow's PHPCS step is `continue-on-error: true`, so even
+a hosted run never turns red on a standards regression, and no workflow has ever
+run Plugin Check or the integration scripts.
 
 There is no phpcs ruleset in the repo, but the code is written against WordPress
 Coding Standards and carries 25-plus `phpcs:ignore` annotations. **Never add one
